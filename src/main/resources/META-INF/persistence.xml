@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<persistence xmlns="http://xmlns.jcp.org/xml/ns/persistence" version="2.2">
+    <!--
+        No data source: inside Liberty the unit gets DefaultDataSource (server.xml);
+        outside, the tests pass a JDBC URL.
+        One unit for the three models; their entities have distinct names.
+    -->
+    <persistence-unit name="repro">
+        <exclude-unlisted-classes>false</exclude-unlisted-classes>
+        <properties>
+            <!--
+                Works around a separate problem: with weaving's change tracking, orphanRemoval misses phones
+                removed from the @OneToMany inside @Embedded (EmbeddedOneToMany, existing employee).
+                The bug reported here happens with or without this property.
+            -->
+            <property name="eclipselink.weaving.changetracking" value="false"/>
+        </properties>
+    </persistence-unit>
+</persistence>

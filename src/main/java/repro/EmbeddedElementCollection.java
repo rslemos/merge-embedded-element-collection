@@ -1,0 +1,40 @@
+package repro;
+
+import java.util.List;
+
+import javax.persistence.*;
+
+/**
+ * The failing model: the {@code @ElementCollection} lives inside an {@code @Embedded} object.
+ * <p>
+ * (An interface only to group the classes: its nested classes are implicitly public static.)
+ */
+public interface EmbeddedElementCollection {
+
+    @Entity(name = "EmbeddedElementCollectionEmployee")
+    @Table(name = "EMPLOYEE")
+    class Employee {
+        @Id
+        @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "EmbeddedElementCollection.EMPLOYEE_SEQ")
+        @SequenceGenerator(name = "EmbeddedElementCollection.EMPLOYEE_SEQ", sequenceName = "EMPLOYEE_SEQ", allocationSize = 1)
+        @Column(name = "EMPLOYEE_PK")
+        Integer id;
+        String name;
+        @Embedded PhoneList phoneList = new PhoneList();
+
+        /** The JSON has no indirection level. */
+        public void setPhones(List<Phone> phones) { phoneList.phones = phones; }
+    }
+
+    @Embeddable
+    class PhoneList {
+        @ElementCollection
+        @CollectionTable(name = "PHONE", joinColumns = @JoinColumn(name = "EMPLOYEE_FK"))
+        List<Phone> phones;
+    }
+
+    @Embeddable
+    class Phone {
+        String number;
+    }
+}

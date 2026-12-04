@@ -1,0 +1,19 @@
+<server>
+    <featureManager>
+        <feature>servlet-4.0</feature>
+        <feature>jpa-2.2</feature>
+        <feature>jsonb-1.0</feature>
+    </featureManager>
+
+    <webApplication location="merge-embedded-element-collection.war" contextRoot="/"/>
+
+    <!-- persistence.xml names no data source, so the unit gets the default one -->
+    <dataSource id="DefaultDataSource" type="javax.sql.DataSource">
+        <jdbcDriver javax.sql.DataSource="org.hsqldb.jdbc.JDBCDataSource">
+            <library>
+                <fileset dir="${shared.resource.dir}/hsqldb"/>
+            </library>
+        </jdbcDriver>
+        <properties url="jdbc:hsqldb:mem:repro" user="SA" password=""/>
+    </dataSource>
+</server>

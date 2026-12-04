@@ -1,0 +1,141 @@
+package repro;
+
+import java.io.StringReader;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.List;
+import java.util.Map;
+
+import javax.json.Json;
+import javax.json.JsonObject;
+import javax.json.bind.Jsonb;
+import javax.json.bind.JsonbBuilder;
+import javax.json.bind.JsonbConfig;
+import javax.json.bind.config.PropertyVisibilityStrategy;
+import javax.persistence.EntityManager;
+
+/**
+ * The scenario, the same inside and outside Liberty:
+ * an employee arrives as JSON (so it is detached), goes through {@code em.merge()},
+ * and the database must end up holding exactly what the JSON says.
+ */
+public final class Scenario {
+
+    /** Not in the database yet. */
+    static final String NEW_EMPLOYEE = """
+            {
+              "name": "mary",
+              "phones": [ { "number": "555-0001" } ]
+            }
+            """;
+
+    /** Already in the database, with 123-456; arrives with a second phone. */
+    static final String EXISTING_EMPLOYEE = """
+            {
+              "id": 1,
+              "name": "john",
+              "phones": [ { "number": "123-456" }, { "number": "789-012" } ]
+            }
+            """;
+
+    static final Map<String, String> EMPLOYEES = Map.of(
+            "new", NEW_EMPLOYEE,
+            "existing", EXISTING_EMPLOYEE);
+
+    static final Map<String, Class<?>> MODELS = Map.of(
+            "EmbeddedElementCollection", EmbeddedElementCollection.Employee.class,
+            "DirectElementCollection", DirectElementCollection.Employee.class,
+            "EmbeddedOneToMany", EmbeddedOneToMany.Employee.class);
+
+    /** The entities keep non-public fields, as JPA asks; JSON-B has to be told to see them. */
+    static final Jsonb JSONB = JsonbBuilder.create(new JsonbConfig().withPropertyVisibilityStrategy(
+            new PropertyVisibilityStrategy() {
+                @Override public boolean isVisible(Field field) { return true; }
+                @Override public boolean isVisible(Method method) { return Modifier.isPublic(method.getModifiers()); }
+            }));
+
+    /** JTA inside Liberty, resource-local outside. */
+    public record Tx(Action begin, Action commit, Action rollback) {}
+    public interface Action { void run() throws Exception; }
+
+    public static void run(EntityManager em, Tx tx, String model, String employee) throws Exception {
+        reset(em, tx);
+
+        String json = EMPLOYEES.get(employee);
+        Object detached = JSONB.fromJson(json, MODELS.get(model));
+
+        Object managed = null;
+        String step = "merge";
+        try {
+            tx.begin().run();
+            managed = em.merge(detached);
+            step = "flush";
+            em.flush();
+            step = "commit";
+            tx.commit().run();
+        } catch (Exception e) {
+            try { tx.rollback().run(); } catch (Exception alreadyRolledBack) { }
+            throw new AssertionError("em.merge() of " + employee + " employee failed at " + step, e);
+        }
+
+        Object id = em.getEntityManagerFactory().getPersistenceUnitUtil().getIdentifier(managed);
+        assertStored(em, tx, id, json);
+    }
+
+    /** Native SQL, so the answer comes from the database and not from the provider's cache. */
+    static void assertStored(EntityManager em, Tx tx, Object id, String json) throws Exception {
+        JsonObject expected = Json.createReader(new StringReader(json)).readObject();
+        String wanted = List.of(expected.getString("name")) + " "
+                + expected.getJsonArray("phones").getValuesAs(JsonObject.class).stream()
+                        .map(phone -> phone.getString("number")).sorted().toList();
+
+        tx.begin().run();
+        String stored = em.createNativeQuery("SELECT NAME FROM EMPLOYEE WHERE EMPLOYEE_PK = ?1")
+                        .setParameter(1, id).getResultList() + " "
+                + em.createNativeQuery("SELECT NUMBER FROM PHONE WHERE EMPLOYEE_FK = ?1 ORDER BY NUMBER")
+                        .setParameter(1, id).getResultList();
+        tx.commit().run();
+
+        if (!stored.equals(wanted)) {
+            throw new AssertionError("database has " + stored + ", expected " + wanted);
+        }
+    }
+
+    /**
+     * The whole database; every scenario starts from here. John is employee 1, so EMPLOYEE_SEQ starts at 2.
+     * PHONE_ID defaults to PHONE_SEQ because the @ElementCollection models do not know it exists.
+     */
+    static final String DATABASE = """
+            DROP TABLE IF EXISTS PHONE;
+            DROP TABLE IF EXISTS EMPLOYEE;
+            DROP SEQUENCE IF EXISTS EMPLOYEE_SEQ;
+            DROP SEQUENCE IF EXISTS PHONE_SEQ;
+            CREATE SEQUENCE EMPLOYEE_SEQ START WITH 2;
+            CREATE SEQUENCE PHONE_SEQ START WITH 1;
+            CREATE TABLE EMPLOYEE (
+                EMPLOYEE_PK INTEGER PRIMARY KEY,
+                NAME        VARCHAR(50)
+            );
+            CREATE TABLE PHONE (
+                PHONE_ID    INTEGER GENERATED BY DEFAULT AS SEQUENCE PHONE_SEQ PRIMARY KEY,
+                EMPLOYEE_FK INTEGER NOT NULL REFERENCES EMPLOYEE,
+                NUMBER      VARCHAR(20)
+            );
+            INSERT INTO EMPLOYEE VALUES (1, 'john');
+            INSERT INTO PHONE (EMPLOYEE_FK, NUMBER) VALUES (1, '123-456');
+            """;
+
+    static void reset(EntityManager em, Tx tx) throws Exception {
+        tx.begin().run();
+        for (String statement : DATABASE.split(";")) {
+            if (!statement.isBlank()) {
+                em.createNativeQuery(statement).executeUpdate();
+            }
+        }
+        tx.commit().run();
+        em.getEntityManagerFactory().getCache().evictAll();
+    }
+
+    private Scenario() {}
+}
