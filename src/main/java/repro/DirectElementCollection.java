@@ -19,10 +19,17 @@ public interface DirectElementCollection {
         @ElementCollection
         @CollectionTable(name = "PHONE", joinColumns = @JoinColumn(name = "EMPLOYEE_FK"))
         List<Phone> phones;
+
+        public void setId(Integer id) { this.id = id; }
+        public void setName(String name) { this.name = name; }
+
+        public void setPhones(List<Phone> phones) { this.phones = phones; }
     }
 
     @Embeddable
     class Phone {
         String number;
+
+        public void setNumber(String number) { this.number = number; }
     }
 }

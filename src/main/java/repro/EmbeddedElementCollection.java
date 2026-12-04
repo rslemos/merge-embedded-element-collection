@@ -22,6 +22,9 @@ public interface EmbeddedElementCollection {
         String name;
         @Embedded PhoneList phoneList = new PhoneList();
 
+        public void setId(Integer id) { this.id = id; }
+        public void setName(String name) { this.name = name; }
+
         /** The JSON has no indirection level. */
         public void setPhones(List<Phone> phones) { phoneList.phones = phones; }
     }
@@ -36,5 +39,7 @@ public interface EmbeddedElementCollection {
     @Embeddable
     class Phone {
         String number;
+
+        public void setNumber(String number) { this.number = number; }
     }
 }

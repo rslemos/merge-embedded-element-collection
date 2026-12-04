@@ -1,9 +1,6 @@
 package repro;
 
 import java.io.StringReader;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.util.List;
 import java.util.Map;
 
@@ -11,8 +8,6 @@ import javax.json.Json;
 import javax.json.JsonObject;
 import javax.json.bind.Jsonb;
 import javax.json.bind.JsonbBuilder;
-import javax.json.bind.JsonbConfig;
-import javax.json.bind.config.PropertyVisibilityStrategy;
 import javax.persistence.EntityManager;
 
 /**
@@ -49,11 +44,7 @@ public final class Scenario {
             "EmbeddedOneToMany", EmbeddedOneToMany.Employee.class);
 
     /** The entities keep non-public fields, as JPA asks; JSON-B has to be told to see them. */
-    static final Jsonb JSONB = JsonbBuilder.create(new JsonbConfig().withPropertyVisibilityStrategy(
-            new PropertyVisibilityStrategy() {
-                @Override public boolean isVisible(Field field) { return true; }
-                @Override public boolean isVisible(Method method) { return Modifier.isPublic(method.getModifiers()); }
-            }));
+    static final Jsonb JSONB = JsonbBuilder.create();
 
     /** JTA inside Liberty, resource-local outside. */
     public record Tx(Action begin, Action commit, Action rollback) {}
