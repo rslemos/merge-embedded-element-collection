@@ -2,7 +2,7 @@ package repro;
 
 import java.util.List;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 /**
  * The failing model: the {@code @ElementCollection} lives inside an {@code @Embedded} object.

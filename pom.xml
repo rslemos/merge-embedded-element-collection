@@ -18,7 +18,7 @@
         <dependency>
             <groupId>jakarta.platform</groupId>
             <artifactId>jakarta.jakartaee-api</artifactId>
-            <version>8.0.0</version>
+            <version>11.0.0</version>
             <scope>provided</scope>
         </dependency>
         <dependency>
@@ -31,28 +31,35 @@
 
         <!-- the same scenario outside Liberty -->
         <dependency>
-            <!-- the version bundled by jpa-2.2 in Liberty 26.0.0.11 (runtimeArtifact below); change both together -->
+            <!-- the version bundled by persistence-3.2 in Liberty 26.0.0.11 (runtimeArtifact below); change both together -->
             <groupId>org.eclipse.persistence</groupId>
             <artifactId>eclipselink</artifactId>
-            <version>2.7.16</version>
+            <version>5.0.2</version>
             <scope>test</scope>
         </dependency>
         <dependency>
-            <groupId>org.hibernate</groupId>
+            <groupId>org.hibernate.orm</groupId>
             <artifactId>hibernate-core</artifactId>
-            <version>5.6.15.Final</version>
+            <version>7.4.17.Final</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <!-- Hibernate 7 only scans for entities with this module -->
+            <groupId>org.hibernate.orm</groupId>
+            <artifactId>hibernate-scan-jandex</artifactId>
+            <version>7.4.17.Final</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.eclipse</groupId>
             <artifactId>yasson</artifactId>
-            <version>1.0.11</version>
+            <version>3.0.4</version>
             <scope>test</scope>
         </dependency>
         <dependency>
-            <groupId>org.glassfish</groupId>
-            <artifactId>jakarta.json</artifactId>
-            <version>1.1.6</version>
+            <groupId>org.eclipse.parsson</groupId>
+            <artifactId>parsson</artifactId>
+            <version>1.1.7</version>
             <scope>test</scope>
         </dependency>
         <dependency>

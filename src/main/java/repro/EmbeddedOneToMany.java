@@ -2,7 +2,7 @@ package repro;
 
 import java.util.List;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 /** Support model: the same {@code @Embedded} indirection, with {@code @OneToMany} instead of {@code @ElementCollection}. */
 public interface EmbeddedOneToMany {

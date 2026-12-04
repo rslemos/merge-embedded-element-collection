@@ -10,10 +10,10 @@ import java.net.http.HttpResponse;
 import java.util.Map;
 import java.util.stream.Stream;
 
-import javax.persistence.EntityManager;
-import javax.persistence.EntityManagerFactory;
-import javax.persistence.EntityTransaction;
-import javax.persistence.spi.PersistenceProvider;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.EntityTransaction;
+import jakarta.persistence.spi.PersistenceProvider;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -56,11 +56,11 @@ class MergeIT {
 
     static void outsideLiberty(PersistenceProvider provider, String model, String employee) throws Exception {
         EntityManagerFactory emf = provider.createEntityManagerFactory("repro", Map.of(
-                "javax.persistence.provider", provider.getClass().getName(),
-                "javax.persistence.transactionType", "RESOURCE_LOCAL",
-                "javax.persistence.jdbc.driver", "org.hsqldb.jdbc.JDBCDriver",
-                "javax.persistence.jdbc.url", "jdbc:hsqldb:mem:repro",
-                "javax.persistence.jdbc.user", "SA",
+                "jakarta.persistence.provider", provider.getClass().getName(),
+                "jakarta.persistence.transactionType", "RESOURCE_LOCAL",
+                "jakarta.persistence.jdbc.driver", "org.hsqldb.jdbc.JDBCDriver",
+                "jakarta.persistence.jdbc.url", "jdbc:hsqldb:mem:repro",
+                "jakarta.persistence.jdbc.user", "SA",
                 "eclipselink.logging.level.sql", "FINE",
                 "eclipselink.logging.parameters", "true"));
         try {

@@ -2,7 +2,7 @@ package repro;
 
 import java.util.List;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 /** Support model: the same {@code @ElementCollection}, without the {@code @Embedded} indirection. */
 public interface DirectElementCollection {
